@@ -1,0 +1,19 @@
+name: project-finance
+
+services:
+  project-finance:
+    container_name: project-finance
+    image: project-finance:1.0
+    build:
+      context: ..
+      dockerfile: MyProjectManagerService/Dockerfile
+    ports:
+      - "127.0.0.1:${APP_PORT:-18080}:8080"
+    volumes:
+      - project-finance-data:/data
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+volumes:
+  project-finance-data:
+    name: project-finance-data

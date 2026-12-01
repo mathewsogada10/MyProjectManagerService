@@ -1,0 +1,11 @@
+MyProjectManagerAndroid
+**/.git
+**/node_modules
+**/dist
+**/target
+**/data
+**/artifacts
+**/.env
+**/.env.*
+**/*.log
+*.docx
