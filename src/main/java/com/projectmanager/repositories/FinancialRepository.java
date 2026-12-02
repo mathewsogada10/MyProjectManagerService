@@ -65,4 +65,14 @@ public class FinancialRepository {
     public void saveOwner(String username, String passwordHash) {
         jdbc.update("INSERT INTO app_owner (username,password_hash) VALUES(?,?)", username, passwordHash);
     }
+
+    public Optional<String> ownerUsername() {
+        return jdbc.queryForList("SELECT username FROM app_owner", String.class).stream().findFirst();
+    }
+
+    public void updatePassword(String username, String hash) {
+        if (jdbc.update("UPDATE app_owner SET password_hash=? WHERE username=?", hash, username) != 1) {
+            throw new IllegalStateException("Owner account no longer exists");
+        }
+    }
 }

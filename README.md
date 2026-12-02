@@ -46,6 +46,33 @@ docker compose start
 
 Host port 18080 maps to container port 8080 and is bound to the local PC only. Set `$env:APP_PORT='another-free-port'` before `docker compose up` to change it (8080 was already in use on the development PC). For LAN/Internet use, place a TLS reverse proxy in front, configure secure cookies (`SERVER_SERVLET_SESSION_COOKIE_SECURE=true`), and restrict access; do not expose raw HTTP credentials. The app does not set up a public domain or TLS certificates for you.
 
+## Forgotten password and recovery codes
+
+New installations show **eight one-time recovery codes** immediately after setup. Download or copy them and confirm you have saved them before continuing to sign in. Existing owners should sign in, open **Settings > Account recovery**, enter their current password, and generate a set. Codes are shown only when issued; the server stores only SHA-256 hashes of cryptographically random 128-bit codes. Keep the downloaded text file private, preferably offline or in a password manager separate from the device. Anyone holding a code and the username can reset the password.
+
+On the sign-in page choose **Forgot password?**, enter your username, one unused code, and a new password twice. The password policy is unchanged: at least 12 characters, at most 72 UTF-8 bytes. A successful reset consumes that code, expires existing web sessions, and leaves workspace/financial data unchanged. Continue to sign in with the new password. Other unused codes remain valid. Settings shows the number remaining; generating a new set immediately invalidates the entire previous set and requires the current password.
+
+Recovery requires CSRF protection even when signed out. Invalid usernames/codes share a generic error. Five failed recovery attempts across this single-owner installation block further recovery attempts for 15 minutes; the throttle is persisted across restarts. Ordinary sign-in remains available. There is no email/SMS reset service or default/backdoor password. Existing installations are not silently assigned codes: enroll while you still know the password. Password hashes and recovery codes are excluded from CSV/SQLite financial transfers, Excel and PDF reports. A full private database backup includes hashed account/recovery state.
+
+### Administrator fallback if no recovery code is available
+
+An administrator with access to the Docker host and data volume can use the interactive command below. It changes only the existing owner's password, revokes all recovery codes, and preserves financial records. **Stop the normal application first**; never open its H2 volume from two processes. Use the same image, volume name and `APP_DATA_DIR` as the installation (the defaults below match this repository). Do not clear the database or re-run initial setup.
+
+```powershell
+Set-Location Q:\src\mogada\ProjectManagerApp\MyProjectManagerService
+docker compose stop
+if ($LASTEXITCODE -ne 0) { throw 'Stop failed; do not open the database from another container.' }
+try {
+    docker run --rm -it --mount type=volume,source=project-finance-data,target=/data project-finance:1.0 --reset-owner-password
+    if ($LASTEXITCODE -ne 0) { throw 'Password reset did not complete successfully. Read the terminal error.' }
+} finally {
+    docker compose start
+    if ($LASTEXITCODE -ne 0) { throw 'Application restart failed; run docker compose start and inspect its logs.' }
+}
+```
+
+Type `RESET`, then enter/confirm the new password at the hidden prompts. Passwords are never accepted as command-line arguments, environment variables, or echoed input. Without an interactive terminal the command refuses before opening the database. For a local Java deployment, stop the normal process and run `java -jar .\target\my-project-manager-service-1.0.0.jar --reset-owner-password` from the same directory with the same `APP_DATA_DIR`, then restart the service. Afterward sign in and generate/save fresh recovery codes in Settings. Android remains an offline app without a separate app PIN; this mechanism applies only to the web owner account.
+
 ## Move to another PC without rebuilding
 
 These commands preserve **application image + all data/account settings**. Run in PowerShell from this repository. Stop the application for a consistent database backup; a live copy of the H2 file is not a supported backup.
