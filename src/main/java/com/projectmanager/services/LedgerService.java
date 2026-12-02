@@ -14,6 +14,7 @@ import com.projectmanager.repositories.FinancialRepository;
 import com.projectmanager.utilities.DomainException;
 import com.projectmanager.utilities.DomainRules;
 import com.projectmanager.utilities.JsonCodec;
+import com.projectmanager.utilities.PasswordRules;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -54,9 +55,7 @@ public class LedgerService {
             }
             DomainRules.text(input.username(), 100, true, "Username");
             DomainRules.require(input.username().equals(input.username().trim()), "Username must not start or end with whitespace");
-            DomainRules.require(input.password() != null && input.password().length() >= 12
-                    && input.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72,
-                    "Password must be at least 12 characters and at most 72 UTF-8 bytes");
+            PasswordRules.validate(input.password());
             Workspace workspace = new Workspace(UUID.randomUUID().toString(), input.name(), input.currency(), input.timezone());
             DomainRules.workspace(workspace);
             repository.saveWorkspace(workspace);
